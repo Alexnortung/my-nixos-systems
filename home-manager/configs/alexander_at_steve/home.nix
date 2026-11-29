@@ -79,6 +79,7 @@ in
 
       unstable.gh
       inputs.gjc.packages.${system}.default
+      (pkgs.callPackage ../../packages/learnharness.nix { })
     ];
 
     sessionVariables = {
