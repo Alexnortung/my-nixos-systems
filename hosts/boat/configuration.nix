@@ -30,7 +30,10 @@ in
   boot = {
     loader = {
       efi = {
-        canTouchEfiVariables = true;
+        # The Dell firmware has dropped its NVRAM boot entry before, so install
+        # GRUB to the fallback path \EFI\BOOT\BOOTX64.EFI, which the firmware
+        # finds without any boot entry.
+        canTouchEfiVariables = false;
         efiSysMountPoint = "/boot";
       };
       grub = {
@@ -38,6 +41,7 @@ in
         configurationLimit = 25;
         devices = [ "nodev" ];
         efiSupport = true;
+        efiInstallAsRemovable = true;
       };
     };
     # Themed by stylix.
