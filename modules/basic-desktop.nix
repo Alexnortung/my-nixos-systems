@@ -5,23 +5,23 @@
     # ../overlays/st.nix
     ../overlays/dmenu.nix
     ../overlays/dwm.nix
+    ../overlays/slock.nix
     ./battery-notifier.nix
     ./bg-setter.nix
   ];
 
-  fonts.fonts = with pkgs; [
+  fonts.packages = with pkgs; [
     fira-code
   ];
 
-  hardware.opengl = {
+  hardware.graphics = {
     enable = true;
-    driSupport = true;
-    #s3tcSupport = true;
-    driSupport32Bit = true;
+    enable32Bit = true;
   };
 
   services.picom = {
-    enable = true;
+    # Do not enable if using gnome
+    # enable = true;
   };
 
   services.gnome.gnome-keyring = {
@@ -36,7 +36,7 @@
     menus.enable = true;
   };
 
-  environment.etc."xdg/alacritty/alacritty.yml".source = ../config/alacritty.yml;
+  environment.etc."xdg/alacritty/alacritty.toml".source = ../config/alacritty.toml;
 
   environment.variables = {
     # XDG_CONFIG_HOME = "/etc/xdg/"
@@ -45,6 +45,7 @@
   environment.systemPackages = with pkgs; [
     playerctl # used by dmw config
     feh # Image viewer and background setter
-    alacritty
+    mesa-demos
+    # alacritty
   ];
 }

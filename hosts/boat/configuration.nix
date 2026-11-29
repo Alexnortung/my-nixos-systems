@@ -2,13 +2,19 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-args@{ inputs, pkgs, config, lib, ... }:
+args@{
+  inputs,
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 
 let
   slock-command = "/run/wrappers/bin/slock";
   system = "x86_64-linux";
-  # nur-alexnortung = inputs.nur-alexnortung-boat;
 in
+# nur-alexnortung = inputs.nur-alexnortung-boat;
 {
   imports = [
     ./hardware-configuration.nix
@@ -16,7 +22,7 @@ in
     # ../../profiles/nvim-nixos.nix
     ../../modules/programming-pkgs.nix
     ../../modules/comfort-packages.nix
-    ../../modules/sound.nix
+    # ../../modules/sound.nix
     ../../modules/console.nix
     ../../modules/personal-vpn.nix
     # ../../modules/latex.nix
@@ -44,9 +50,9 @@ in
     '';
   };
 
-  fonts.fonts = with pkgs; [
+  fonts.packages = with pkgs; [
     hasklig
-    terminus-nerdfont
+    nerd-fonts.terminess-ttf
   ];
 
   # Use the systemd-boot EFI boot loader.
@@ -117,7 +123,7 @@ in
 
   services.bg-setter = {
     enable = true;
-    wallpaper = lib.lists.elemAt (import ../../config/misc/nord-wallpapers.nix {}) 0;
+    wallpaper = lib.lists.elemAt (import ../../config/misc/nord-wallpapers.nix { }) 0;
   };
 
   services.autorandr = {
@@ -167,7 +173,7 @@ in
     ];
     extraConfig = ''
       separator = " | "
- 
+
       [audio]
       icons = [ "奄", "奔", "墳" ]
       mute = "ﱝ"
@@ -255,7 +261,7 @@ in
     # pidgin-with-plugins
     trash-cli
     ncdu
-    inputs.deploy-rs.defaultPackage.x86_64-linux
+    inputs.deploy-rs.packages.${system}.default
     inputs.agenix.packages.${system}.agenix
     emojipick
     vlc
@@ -271,11 +277,11 @@ in
     dunst
     # xmrig
     # conky
-    bitwarden
+    bitwarden-desktop
     # torbrowser
     mullvad-vpn
     arandr
-    minecraft
+    # minecraft
     bashmount
     gparted
     pcmanfm
@@ -294,7 +300,8 @@ in
     bvi # hex editor with vim bindings
     session-desktop
     discord
-    zip unzip
+    zip
+    unzip
     flameshot
     joplin-desktop
     firefox

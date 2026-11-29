@@ -8,7 +8,8 @@
     homeDirectory = "/home/alexander";
     packages = with pkgs; [
       nodejs
-      nodePackages.npm
+      npm
+      alacritty
     ];
 
     sessionVariables = {
@@ -31,7 +32,8 @@
 
   programs.zsh = {
     enable = true;
-    initExtra = ''
+    dotDir = config.home.homeDirectory;
+    initContent = ''
       PATH=$PATH:~/mutable_node_modules/bin/
       PATH=$PATH:~/.cargo/bin
     '';

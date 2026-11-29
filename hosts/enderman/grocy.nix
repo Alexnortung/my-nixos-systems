@@ -1,4 +1,10 @@
-{ pkgs, lib, ... }: {
+{
+  pkgs,
+  lib,
+  inputs,
+  ...
+}:
+{
   services.grocy = {
     enable = true;
     hostName = "grocy.nortung.dk";
@@ -10,9 +16,5 @@
       currency = "DKK";
       culture = "da";
     };
-  };
-
-  services.phpfpm.pools.grocy = {
-    phpPackage = lib.mkForce pkgs.php82;
   };
 }

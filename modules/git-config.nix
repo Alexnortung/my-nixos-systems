@@ -12,7 +12,10 @@
         defaultBranch = lib.mkDefault "main";
       };
       pull = {
-        rebase = lib.mkDefault false;
+        rebase = lib.mkDefault true;
+      };
+      fetch = {
+        prune = lib.mkDefault true;
       };
       alias = {
         st = "status";

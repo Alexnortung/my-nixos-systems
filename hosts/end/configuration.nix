@@ -1,8 +1,9 @@
-{ inputs
-, config
-, lib
-, pkgs
-, ...
+{
+  inputs,
+  config,
+  lib,
+  pkgs,
+  ...
 }:
 let
   ssh-keys = import ../../config/ssh;
@@ -16,12 +17,13 @@ in
 {
   imports = [
     # Include the results of the hardware scan.
-    ../../config/backup-bucket.nix
+    # ../../config/backup-bucket.nix
     ./hardware-configuration.nix
     ./secrets
     ./db.nix
     # ./nextcloud.nix
     ./wireguard.nix
+    ./jannick.nix
     ./nginx.nix
     # ./reverse-proxy.nix
     ./mail-server.nix
@@ -29,7 +31,8 @@ in
     ./monero.nix
     ../../modules/console.nix
     ../../modules/comfort-packages.nix
-    ../../profiles/registries.nix
+    # ../../profiles/registries.nix
+    ./factorio.nix
   ];
 
   networking.hostName = "end"; # Define your hostname.
@@ -74,15 +77,15 @@ in
     settings = {
       PermitRootLogin = "without-password";
       PasswordAuthentication = false;
+      # Banner = ''
+      #             .-~~~-.
+      #     .- ~ ~-(       )_ _
+      #    /                     ~ -.
+      #   |         END               \
+      #    \                         .'
+      #      ~- . _____________ . -~
+      # '';
     };
-    banner = ''
-                .-~~~-.
-        .- ~ ~-(       )_ _
-       /                     ~ -.
-      |         END               \
-       \                         .'
-         ~- . _____________ . -~
-    '';
   };
 
   users = {

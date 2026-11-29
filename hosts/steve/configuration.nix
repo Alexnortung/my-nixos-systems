@@ -2,20 +2,32 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ inputs, config, pkgs, lib, ... }:
+{
+  inputs,
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 let
   system = "x86_64-linux";
-  unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
-  # unstable-overlay = import ../../overlays/unstable.nix inputs system;
+  # unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
+  unstable = import inputs.nixpkgs-unstable {
+    inherit system;
+    config = {
+      allowUnfree = true;
+    };
+  };
 in
+# unstable-overlay = import ../../overlays/unstable.nix inputs system;
 {
   imports = [
     ./hardware-configuration.nix
     # ../../modules/nvim.nix
     ../../modules/programming-pkgs.nix
     ../../modules/comfort-packages.nix
-    ../../modules/sound.nix
+    # ../../modules/sound.nix
     ../../modules/console.nix
     #../../modules/personal-vpn.nix
     # ../../modules/latex.nix
@@ -29,42 +41,82 @@ in
     ../../profiles/nix-ld.nix
   ];
 
-  nixpkgs.config = {
-    chromium = {
-      enableWideVine = true;
+  nixpkgs.config = import ../../config/permitted-insecure-packages.nix {
+    inherit lib;
+    permittedInsecurePackages = [ "electron" ];
+  };
+
+  # # Temp fix
+  # nixpkgs.overlays = [
+  #   (final: prev: {
+  #     openldap = prev.openldap.overrideAttrs (oldAttrs: {
+  #       doCheck = false;
+  #     });
+  #   })
+  # ];
+
+  # nixpkgs.config.allowUnfreePredicate =
+  #   pkg:
+  #   builtins.elem (lib.getName pkg) [
+  #     "steam"
+  #   ];
+
+  # nixpkgs.config = {
+  #   chromium = {
+  #     enableWideVine = true;
+  #   };
+  # };
+
+  networking = {
+    hosts = {
+      "192.168.3.20" = [
+        "jellyfin.northwing.games"
+      ];
     };
+
+    firewall.allowedTCPPorts = [
+      3000 # For home development
+      4096 # opencode web
+    ];
   };
 
   nix = {
+    package = unstable.nix;
     extraOptions = ''
       experimental-features = nix-command flakes
     '';
-  };
-
-  services.s3fs-fuse = {
-    enable = true;
-    mounts = {
-      backup-1 = {
-        mountPoint = "/mnt/backup";
-        bucket = "backup-1";
-        options = [
-          "passwd_file=/home/alexander/.config/s3fs/backup"
-          "use_path_request_style"
-          "allow_other"
-          "url=https://ams1.vultrobjects.com"
-        ];
-      };
+    settings = {
+      trusted-users = [
+        "root"
+        "alexander"
+      ];
     };
   };
+
+  services.flatpak.enable = true;
+
+  # services.s3fs-fuse = {
+  #   enable = true;
+  #   mounts = {
+  #     backup-1 = {
+  #       mountPoint = "/mnt/backup";
+  #       bucket = "backup-1";
+  #       options = [
+  #         "passwd_file=/home/alexander/.config/s3fs/backup"
+  #         "use_path_request_style"
+  #         "allow_other"
+  #         "url=https://ams1.vultrobjects.com"
+  #       ];
+  #     };
+  #   };
+  # };
 
   boot = {
     # kernelParams = [ "nvidia-drm.modeset=1" ];
     extraModulePackages = with config.boot.kernelPackages; [
       # nvidia_x11
     ];
-    kernelModules = [
-      "msr"
-    ];
+    kernelModules = [ "msr" ];
     # Use the systemd-boot EFI boot loader.
     loader = {
       systemd-boot.enable = true;
@@ -75,9 +127,12 @@ in
     };
   };
 
-  hardware.opengl.extraPackages = with pkgs; [
+  hardware.graphics.extraPackages = with pkgs; [
     # Amd stuff
-    rocm-opencl-icd
+    # rocm-opencl-icd
+    rocmPackages.clr.icd
+    # rocmPackages.clr
+    ocl-icd
 
     glfw
   ];
@@ -98,8 +153,8 @@ in
     enableIPv6 = false;
     dhcpcd = {
       # enable = true;
-      extraConfig = '''';
-      };
+      extraConfig = "";
+    };
     hostName = "steve";
     # The global useDHCP flag is deprecated, therefore explicitly set to false here.
     # Per-interface useDHCP will be mandatory in the future, so this generated config
@@ -133,34 +188,39 @@ in
   services.xserver = {
     enable = true;
     # windowManager.dwm.enable = true;
-    desktopManager.gnome.enable = true;
-    displayManager.gdm.enable = true;
     # displayManager.sddm.enable = true;
     # desktopManager.plasma5.enable = true;
+  };
+
+  services = {
+    desktopManager.gnome.enable = true;
+    displayManager.gdm.enable = true;
   };
 
   programs.dconf = {
     enable = true;
   };
 
-  services.bg-setter = {
-    enable = true;
-    wallpaper = lib.lists.elemAt (import ../../config/misc/nord-wallpapers.nix { }) 0;
-  };
+  # programs.adb.enable = true;
 
-  services.autorandr = {
-    enable = true;
-    defaultTarget = "horizontal";
-    hooks = {
-      postswitch = {
-        "change-background" = "systemctl --user restart bg-setter";
-      };
-    };
-  };
+  # services.bg-setter = {
+  #   enable = true;
+  #   wallpaper = lib.lists.elemAt (import ../../config/misc/nord-wallpapers.nix { }) 0;
+  # };
+  #
+  # services.autorandr = {
+  #   enable = true;
+  #   defaultTarget = "horizontal";
+  #   hooks = {
+  #     postswitch = {
+  #       "change-background" = "systemctl --user restart bg-setter";
+  #     };
+  #   };
+  # };
 
-  fonts.fonts = with pkgs; [
+  fonts.packages = with pkgs; [
     hasklig
-    terminus-nerdfont
+    nerd-fonts.terminess-ttf
   ];
 
   # services.dwm-status = {
@@ -190,21 +250,55 @@ in
   };
 
   # Configure keymap in X11
-  services.xserver.layout = "dk";
+  services.xserver.xkb.layout = "dk";
 
   users.users = {
     alexander = {
       isNormalUser = true;
       home = "/home/alexander";
-      extraGroups = [ "wheel" "video" "audio" "adbusers" ]; # Enable ‘sudo’ for the user.
+      extraGroups = [
+        "wheel"
+        "video"
+        "audio"
+        "plugdev"
+        "adbusers"
+        "docker"
+        "wireshark"
+      ]; # Enable ‘sudo’ for the user.
+      shell = pkgs.zsh;
+    };
+    alexwork = {
+      isNormalUser = true;
+      home = "/home/alexwork";
+      extraGroups = [
+        "audio"
+        "video"
+        "docker"
+      ];
       shell = pkgs.zsh;
     };
     morgan = {
       isNormalUser = true;
       home = "/home/morgan";
-      extraGroups = [ "audio" "video" ];
+      extraGroups = [
+        "audio"
+        "video"
+      ];
       shell = pkgs.zsh;
     };
+  };
+  users.extraGroups.docker.members = [
+    "alexander"
+    "alexwork"
+  ];
+
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+    jack.enable = true;
   };
 
   # programs.ssh.forwardX11 = true;
@@ -212,6 +306,9 @@ in
 
   # List packages installed in system profile. To search, run:
   programs.steam.enable = true;
+  programs.steam.gamescopeSession = {
+    enable = true;
+  };
 
   programs.gamemode.enable = true;
 
@@ -228,31 +325,39 @@ in
 
   programs.corectrl.enable = true;
 
+  programs.wireshark.enable = true;
+
+  services.udev.packages = with pkgs; [ gnome-settings-daemon ];
+
   environment.systemPackages = with pkgs; [
+    alsa-utils
+    vulkan-tools
+    android-tools
+    gnome-software
+    docker-compose
+    gnomeExtensions.gnome-bedtime
+    # gnomeExtensions.appindicator
     webcord
     inputs.agenix.packages.${system}.agenix
-    inputs.devenv.packages.${system}.devenv
+    zulu
     prismlauncher
     glfw
     bind
     metasploit
     qbittorrent
-    wineWowPackages.stable
-    winetricks
-    inputs.deploy-rs.defaultPackage.x86_64-linux
-    lazygit
-    superTuxKart
-    protonup
+    # wineWowPackages.stable
+    # winetricks
+    supertuxkart
+    protonup-ng
     autorandr
     libreoffice
     mullvad-vpn
-    unstable.session-desktop
     # krita
     # cudatoolkit
     # (blender.override {
     #   # cudaSupport = true;
     # })
-    python39Packages.pygments
+    # python39Packages.pygments
     zathura
     xorg.xhost
     # xpra
@@ -264,19 +369,20 @@ in
     xclip
     # dotnet-sdk_5
     steam-run
-    godot
+    # godot
     # texlive.combined.scheme-full
     wget
     firefox
-    ungoogled-chromium
-    bitwarden
+    brave
+    # ungoogled-chromium
+    # bitwarden-desktop
     xmrig
     # st
     # dwm
-    neofetch
-    dmenu
-    dwm-status
-    tdesktop # telegram
+    hyfetch
+    # dmenu
+    # dwm-status
+    telegram-desktop
     redshift
     lsof
     pavucontrol
@@ -289,13 +395,13 @@ in
     patchelf
     libGL
     libGLU
-    glxinfo
-    minecraft
+    mesa-demos
+    # minecraft
     discord
     obs-studio
     gimp
     spotify
-    lutris
+    # unstable.lutris
     vulkan-headers
     xorg.xev
     gcc
@@ -303,6 +409,10 @@ in
     oh-my-zsh
     libpulseaudio
   ];
+
+  virtualisation.docker = {
+    enable = true;
+  };
 
   programs.gnupg.agent = {
     enable = true;

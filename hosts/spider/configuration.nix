@@ -1,11 +1,12 @@
 # Edit this configuration file to define what should be installed on
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
-{ pkgs
-, config
-, lib
-, inputs
-, ...
+{
+  pkgs,
+  config,
+  lib,
+  inputs,
+  ...
 }:
 let
   system = "x86_64-linux";
@@ -16,15 +17,17 @@ in
   imports = [
     ./hardware-configuration.nix
     ./secrets
+    ../../config/stylix.nix
+    ../../modules/automount.nix
     ../../modules/personal-vpn.nix
     ../../modules/programming-pkgs.nix
     ../../modules/comfort-packages.nix
-    ../../modules/sound.nix
+    # ../../modules/sound.nix
     ../../modules/console.nix
     # ../../modules/vscodium.nix
     # ../../modules/latex.nix
-    ../../modules/nord-lightdm.nix
-    ../../modules/nord-gtk.nix
+    # ../../modules/nord-lightdm.nix
+    # ../../modules/nord-gtk.nix
     ../../modules/basic-desktop.nix
     ../../modules/zsh.nix
     ../../modules/location-denmark.nix
@@ -73,15 +76,39 @@ in
     enable = true;
   };
 
+  hardware.logitech.wireless = {
+    enable = true;
+    enableGraphical = true;
+  };
+
+  # System owns desktop/session plumbing such as portals.
+  xdg.portal = {
+    enable = true;
+    xdgOpenUsePortal = true;
+    extraPortals = with pkgs; [
+      xdg-desktop-portal-hyprland
+      xdg-desktop-portal-gtk
+    ];
+    config = {
+      common.default = [ "gtk" ];
+      hyprland.default = [
+        "hyprland"
+        "gtk"
+      ];
+    };
+  };
+
   # swapDevices = [
   #   {
   #     label = "swap";
   #   }
   # ];
 
-  fonts.fonts = with pkgs; [
-    hasklig
-    nerdfonts
+  fonts.packages = with pkgs; [
+    fira-code
+    # hasklig
+    nerd-fonts.symbols-only
+    gelasio
   ];
 
   # Use the systemd-boot EFI boot loader.
@@ -120,6 +147,7 @@ in
   networking = {
     hostName = "spider";
     useDHCP = false;
+    enableIPv6 = true;
     interfaces.enp0s31f6.useDHCP = true;
     interfaces.wlp0s20f3.useDHCP = true;
     networkmanager = {
@@ -159,10 +187,14 @@ in
   # services.openssh.enable = true;
 
   services.printing.enable = true;
+  services.printing.drivers = with pkgs; [
+    gutenprint
+    foomatic-db-ppds
+  ];
   services.avahi = {
     enable = true;
     openFirewall = true;
-    nssmdns = true;
+    nssmdns4 = true;
   };
   # for a WiFi printer
 
@@ -172,86 +204,114 @@ in
     hibernateCapacity = 5;
   };
 
+  services.earlyoom = {
+    enable = true;
+    extraArgs = [
+      "--avoid"
+      "(^|/)(init|Xorg|ssh)$"
+      "--prefer"
+      "(^|/)(java|chromium|firefox)$"
+    ];
+  };
+
   services.bg-setter = {
     enable = true;
     wallpaper = lib.lists.elemAt (import ../../config/misc/nord-wallpapers.nix { }) 0;
   };
 
-  services.dwm-status = {
+  # services.dwm-status = {
+  #   enable = false;
+  #   order = [
+  #     "audio"
+  #     #"backlight"
+  #     "battery"
+  #     "cpu_load"
+  #     "network"
+  #     "time"
+  #   ];
+  #   extraConfig = ''
+  #     separator = " | "
+  #
+  #     [audio]
+  #     icons = [ "󰕿", "󰖀", "󰕾" ]
+  #     mute = "󰖁"
+  #     template = "{ICO} {VOL}%"
+  #
+  #     [battery]
+  #     charging = ""
+  #     discharging = ""
+  #     no_battery = " No battery"
+  #     icons = ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+  #
+  #     [cpu_load]
+  #     template = " {CL1}"
+  #     update_interval = 15
+  #
+  #     [network]
+  #     no_value = " Not connected"
+  #     template = " {IPv4}"
+  #   '';
+  # };
+
+  # services.displayManager.sddm = {
+  #   enable = true;
+  #   wayland.enable = true;
+  #   theme = "where_is_my_sddm_theme";
+  # };
+
+  services.greetd = {
     enable = true;
-    order = [
-      "audio"
-      #"backlight"
-      "battery"
-      "cpu_load"
-      "network"
-      "time"
-    ];
-    extraConfig = ''
-      separator = " | "
-
-      [audio]
-      icons = [ "󰕿", "󰖀", "󰕾" ]
-      mute = "󰖁"
-      template = "{ICO} {VOL}%"
-
-      [battery]
-      charging = ""
-      discharging = ""
-      no_battery = " No battery"
-      icons = ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
-
-      [cpu_load]
-      template = " {CL1}"
-      update_interval = 15
-
-      [network]
-      no_value = " Not connected"
-      template = " {IPv4}"
-    '';
   };
+  programs.regreet.enable = true;
 
   services.xserver = {
     enable = true;
-    windowManager.dwm.enable = true;
-    displayManager.lightdm.enable = true;
-    desktopManager = {
-      wallpaper = {
-        mode = "center";
-      };
-    };
+
+    # windowManager.dwm.enable = true;
+    # displayManager.lightdm.enable = true;
+    # desktopManager = { wallpaper = { mode = "center"; }; };
 
     videoDrivers = [ "modesetting" ];
 
     # Enable touchpad support (enabled default in most desktopManager).
-    libinput = {
-      enable = true;
-      touchpad.tapping = true;
-      touchpad.naturalScrolling = true;
-    };
     # Configure keymap in X11
-    layout = "dk";
+    xkb.layout = "dk";
 
-    xautolock = {
-      enable = true;
-      time = 10;
-      locker = slock-command;
-      extraOptions = [
-        #"-lockaftersleep"
-        "-detectsleep"
-      ];
-    };
+    # xautolock = {
+    #   enable = true;
+    #   time = 10;
+    #   locker = slock-command;
+    #   extraOptions = [
+    #     #"-lockaftersleep"
+    #     "-detectsleep"
+    #   ];
+    # };
+  };
+
+  # NixOS owns Hyprland availability and session integration.
+  programs.hyprland = {
+    enable = true;
+  };
+
+  programs.hyprlock = {
+    enable = true;
+  };
+
+  services.libinput = {
+    enable = true;
+    touchpad.tapping = true;
+    touchpad.naturalScrolling = true;
   };
 
   services.picom = {
-    enable = true;
+    enable = false;
     vSync = true;
     backend = "glx";
     #experimentalBackends = true;
   };
 
   services.autorandr = {
-    enable = true;
+    enable = false;
     hooks = {
       postswitch = {
         change-background = "systemctl --user restart bg-setter";
@@ -284,33 +344,33 @@ in
     # NIX_LD = pkgs.runCommand "ld.so" { } ''
     #   ln -s "$(cat '${pkgs.stdenv.cc}/nix-support/dynamic-linker')" $out
     # '';
-    NIX_LD = "${pkgs.runCommand "ld.so" {} ''
-      ln -s "$(cat '${pkgs.stdenv.cc}/nix-support/dynamic-linker')" $out
-    ''}";
+    # NIX_LD = "${pkgs.runCommand "ld.so" {} ''
+    #   ln -s "$(cat '${pkgs.stdenv.cc}/nix-support/dynamic-linker')" $out
+    # ''}";
   };
 
   environment.systemPackages = with pkgs; [
+    where-is-my-sddm-theme
+    kitty
+    gftp
+    solaar
     kondo
     inputs.agenix.packages.${system}.agenix
-    inputs.deploy-rs.defaultPackage.${system}
-    inputs.devenv.packages.${system}.devenv
+    inputs.deploy-rs.packages.${system}.default
+    # inputs.devenv.packages.${system}.devenv
     cachix
     postgresql_15
     ungoogled-chromium
     kubectl
     # mkchromecast
-    lazygit
     nodejs
     nodePackages.npm
-    beekeeper-studio
+    # beekeeper-studio
     # brave
     # gimp
-    imagemagick
-    slack
     docker-compose
     dunst
     xmrig
-    bitwarden
     #torbrowser
     unstable.mullvad-vpn
     arandr
@@ -320,11 +380,10 @@ in
     pavucontrol
     xss-lock
     xorg.xev
-    xclip
+    wl-clipboard
     brightnessctl # Brightness from terminal
     dmenu
     st
-    spotify
     libreoffice
     tmate
     # unstable.session-desktop
@@ -332,7 +391,6 @@ in
     zip
     unzip
     flameshot
-    firefox
     zathura
   ];
 
@@ -344,19 +402,18 @@ in
     enableSSHSupport = true;
   };
 
-  programs.slock = {
-    enable = true;
-  };
+  # programs.slock = { enable = true; };
 
   programs.nm-applet = {
-    enable = true;
+    # enable = true;
+    enable = false;
   };
 
-  programs.xss-lock = {
-    enable = true;
-    #lockerCommand = "${pkgs.xautolock}/bin/xautolock -locknow";
-    lockerCommand = slock-command;
-  };
+  # programs.xss-lock = {
+  #   enable = true;
+  #   #lockerCommand = "${pkgs.xautolock}/bin/xautolock -locknow";
+  #   lockerCommand = slock-command;
+  # };
 
   programs.git = {
     config.user.email = "alexander.nortung@oakdigital.dk";
