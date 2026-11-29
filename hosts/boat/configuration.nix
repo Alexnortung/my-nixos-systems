@@ -19,7 +19,7 @@ in
     ../../modules/sound.nix
     ../../modules/console.nix
     ../../modules/personal-vpn.nix
-    ../../modules/latex.nix
+    # ../../modules/latex.nix
     ../../modules/nord-lightdm.nix
     ../../modules/nord-gtk.nix
     ../../modules/basic-desktop.nix
