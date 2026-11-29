@@ -1,16 +1,27 @@
 { inputs, ... }:
 
-let 
+let
   system = "x86_64-linux";
-  pkgs = inputs.nixos-stable.legacyPackages.${system};
+  pkgs = import inputs.nixos-stable {
+    inherit system;
+    config = {
+      allowUnfree = true;
+    };
+  };
 in
 inputs.home-manager.lib.homeManagerConfiguration {
   inherit pkgs;
 
   modules = [
-    # inputs.nixvim.homeManagerModules.nixvim
+    inputs.stylix.homeModules.stylix
+    ../../../config/stylix.nix
     ../../profiles/nvim.nix
     ./home.nix
+    ../../profiles/direnv.nix
+    ../../profiles/git.nix
+    ../../profiles/hyprland.nix
+    ../../profiles/rofi.nix
+    ../../profiles/opencode
   ];
 
   extraSpecialArgs = {

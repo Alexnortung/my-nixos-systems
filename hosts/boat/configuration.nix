@@ -1,61 +1,32 @@
-# Edit this configuration file to define what should be installed on
-# your system.  Help is available in the configuration.nix(5) man page
-# and in the NixOS manual (accessible by running ‘nixos-help’).
-
-args@{
-  inputs,
+{
   pkgs,
   config,
   lib,
+  inputs,
   ...
 }:
-
 let
-  slock-command = "/run/wrappers/bin/slock";
-  system = "x86_64-linux";
+  system = pkgs.stdenv.hostPlatform.system;
 in
-# nur-alexnortung = inputs.nur-alexnortung-boat;
 {
   imports = [
     ./hardware-configuration.nix
-    ../../cachix.nix
-    # ../../profiles/nvim-nixos.nix
+    ../../config/stylix.nix
     ../../modules/programming-pkgs.nix
     ../../modules/comfort-packages.nix
-    # ../../modules/sound.nix
     ../../modules/console.nix
-    ../../modules/personal-vpn.nix
-    # ../../modules/latex.nix
-    ../../modules/nord-lightdm.nix
-    ../../modules/nord-gtk.nix
-    ../../modules/basic-desktop.nix
     ../../modules/zsh.nix
-    # ../../modules/vscodium.nix
-    # ../../modules/nord-spicetify.nix
-    # ../../overlays/pidgin-with-plugins.nix
-    ../../profiles/bluetooth.nix
+    ../../modules/location-denmark.nix
+    ../../modules/personal-vpn.nix
+    ../../modules/battery-notifier.nix
+    ../../modules/ssh-config.nix
+    ../../profiles/allow-multicast.nix
     ../../profiles/registries.nix
   ];
 
-  location = {
-    latitude = 55.66283136357285;
-    longitude = 12.534913904480344;
-    provider = "manual";
-  };
+  time.timeZone = "Europe/Copenhagen";
 
-  nix = {
-    package = pkgs.nix;
-    extraOptions = ''
-      experimental-features = nix-command flakes
-    '';
-  };
-
-  fonts.packages = with pkgs; [
-    hasklig
-    nerd-fonts.terminess-ttf
-  ];
-
-  # Use the systemd-boot EFI boot loader.
+  # Keep GRUB: it is what is installed on the EFI partition already.
   boot = {
     loader = {
       efi = {
@@ -63,16 +34,15 @@ in
         efiSysMountPoint = "/boot";
       };
       grub = {
+        enable = true;
         configurationLimit = 25;
         devices = [ "nodev" ];
-        enable = true;
         efiSupport = true;
       };
-      # Boot animation
     };
+    # Themed by stylix.
     plymouth = {
       enable = true;
-      theme = "solar";
       extraConfig = ''
         ShowDelay=0
       '';
@@ -81,38 +51,57 @@ in
     binfmt.emulatedSystems = [ "aarch64-linux" ]; # aarch64 emulation
   };
 
-  # Set your time zone.
-  time.timeZone = "Europe/Copenhagen";
+  services.xserver.xkb = {
+    layout = "dk";
+    variant = "";
+  };
 
-  # The global useDHCP flag is deprecated, therefore explicitly set to false here.
-  # Per-interface useDHCP will be mandatory in the future, so this generated config
-  # replicates the default behaviour.
+  i18n.defaultLocale = "en_DK.UTF-8";
+
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "da_DK.UTF-8";
+    LC_IDENTIFICATION = "da_DK.UTF-8";
+    LC_MEASUREMENT = "da_DK.UTF-8";
+    LC_MONETARY = "da_DK.UTF-8";
+    LC_NAME = "da_DK.UTF-8";
+    LC_NUMERIC = "da_DK.UTF-8";
+    LC_PAPER = "da_DK.UTF-8";
+    LC_TELEPHONE = "da_DK.UTF-8";
+    LC_TIME = "da_DK.UTF-8";
+  };
+
   networking = {
     hostName = "boat";
+    networkmanager.enable = true;
     useDHCP = false;
+    enableIPv6 = true;
     interfaces.enp0s31f6.useDHCP = true;
     interfaces.wlp3s0.useDHCP = true;
-    networkmanager = {
-      enable = true;
-    };
-    wireguard = {
-      enable = true;
-    };
-    firewall = {
-      checkReversePath = lib.mkForce "loose";
-      allowedTCPPorts = [
-      ];
-      allowedUDPPorts = [
-      ];
-    };
-    wg-quick.interfaces.wg0 = {
-      address = [ "10.100.0.3" ];
-      privateKeyFile = "/etc/nixos/secret/wg-keys/boat-private";
-    };
+    firewall.checkReversePath = lib.mkForce "loose";
+
+    # Peer 10.101.0.3 on end (see hosts/end/wireguard.nix).
     wg-quick.interfaces.end-portal = {
-      address = [ "10.100.1.3" ];
+      address = [ "10.101.0.3/32" ];
       privateKeyFile = "/etc/nixos/secret/wg-keys/boat-private";
     };
+  };
+
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  services.mullvad-vpn.enable = true;
+
+  services.fwupd.enable = true;
+
+  services.printing.enable = true;
+  services.avahi = {
+    enable = true;
+    openFirewall = true;
+    nssmdns4 = true;
   };
 
   services.batteryNotifier = {
@@ -121,122 +110,81 @@ in
     hibernateCapacity = 5;
   };
 
-  services.bg-setter = {
-    enable = true;
-    wallpaper = lib.lists.elemAt (import ../../config/misc/nord-wallpapers.nix { }) 0;
+  services.greetd.enable = true;
+  programs.regreet.enable = true;
+
+  security.pam.services = {
+    greetd.enableGnomeKeyring = true;
+    greetd-password.enableGnomeKeyring = true;
+    login.enableGnomeKeyring = true;
   };
 
-  services.autorandr = {
+  services.dbus.packages = [
+    pkgs.gnome-keyring
+    pkgs.gcr
+  ];
+
+  programs.nix-ld.enable = true;
+
+  programs.neovim = {
     enable = true;
-    hooks = {
-      postswitch = {
-        "change-background" = "systemctl --user restart bg-setter";
-      };
-    };
-    profiles = {
-      "morgan" = {
-        fingerprint = {
-          HDMI1 = "00ffffffffffff0034a401090000000033160103802c19782ac905a3574b9c25125054bfcf008bc081808140810081c0714f6140454f302a40c86084643018501300bbf91000001c9a29a0d05184223050983600bbf91000001c000000fd00384b1e510c000a202020202020000000fc004d4432303332390a2020202020000b";
-          eDP1 = "00ffffffffffff0006af3d2100000000001a0104951f117802a2b591575894281c505400000001010101010101010101010101010101843a8034713828403064310035ad1000001ad02e8034713828403064310035ad1000001a000000fe00364d4e3737804231343048414e0000000000008102a8001100000a010a2020008e";
-        };
-        config = {
-          eDP1 = {
-            crtc = 0;
-            gamma = "1.0:0.667:0.435";
-            mode = "1920x1080";
-            position = "0x900";
-            primary = true;
-            rate = "60.03";
-          };
-          HDMI1 = {
-            enable = true;
-            crtc = 1;
-            gamma = "1.0:0.667:0.435";
-            mode = "1600x900";
-            position = "0x0";
-            rate = "60.00";
-          };
-        };
-      };
-    };
+    defaultEditor = true;
   };
 
-  services.dwm-status = {
+  services.libinput = {
     enable = true;
-    order = [
-      "audio"
-      #"backlight"
-      "battery"
-      "cpu_load"
-      "network"
-      "time"
-    ];
-    extraConfig = ''
-      separator = " | "
-
-      [audio]
-      icons = [ "奄", "奔", "墳" ]
-      mute = "ﱝ"
-      template = "{ICO} {VOL}%"
-
-      [battery]
-      charging = ""
-      discharging = ""
-      no_battery = " No battery"
-      icons = ["", "", "", "", "", "", "", "", "", "", ""]
-
-      [cpu_load]
-      template = " {CL1}"
-      update_interval = 15
-
-      [network]
-      no_value = "睊 Not connected"
-      template = "直 {IPv4}"
-    '';
+    touchpad.tapping = true;
+    touchpad.naturalScrolling = true;
   };
 
-  services.xserver = {
-    enable = true;
-    windowManager.dwm.enable = true;
-    displayManager.lightdm = {
-      enable = true;
-    };
-
-    videoDrivers = [ "modesetting" ];
-    # videoDrivers = [ "intel" ];
-    deviceSection = ''
-      Option "DRI" "2"
-      Option "TearFree" "true"
-    '';
-
-    # Enable touchpad support (enabled default in most desktopManager).
-    libinput = {
-      enable = true;
-      touchpad.tapping = true;
-      touchpad.naturalScrolling = true;
-    };
-    # Configure keymap in X11
-    layout = "dk";
-
-    xautolock = {
-      enable = true;
-      time = 10;
-      locker = slock-command;
-      extraOptions = [
-        #"-lockaftersleep"
-        "-detectsleep"
+  nix = {
+    package = pkgs.nix;
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      trusted-users = [
+        "root"
+        "alexander"
       ];
     };
   };
 
-  services.picom = {
+  hardware.bluetooth.enable = true;
+  services.blueman.enable = true;
+
+  programs.nm-applet.enable = true;
+
+  # Trash, removable drives, phones (MTP) and network shares for GTK apps
+  # such as Thunar.
+  services.gvfs.enable = true;
+
+  fonts.packages = with pkgs; [
+    fira-code
+    font-awesome
+    nerd-fonts.symbols-only
+    hasklig
+  ];
+
+  programs.hyprland = {
     enable = true;
-    vSync = true;
-    inactiveOpacity = 0.8;
-    activeOpacity = 1.0;
+    withUWSM = true;
   };
 
-  # Define a user account. Don't forget to set a password with ‘passwd’.
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+  };
+
+  programs.gnupg.agent.enable = true;
+
+  programs.firefox.enable = true;
+
+  programs.steam.enable = true;
+
+  virtualisation.docker.enable = true;
+
   users = {
     users = {
       alexander = {
@@ -246,7 +194,9 @@ in
           "wheel"
           "vboxusers"
           "docker"
+          "kvm"
           "audio"
+          "networkmanager"
         ];
       };
     };
@@ -254,107 +204,33 @@ in
     extraGroups.docker.members = [ "alexander" ];
   };
 
+  security.polkit.enable = true;
+
+  services.gnome.gcr-ssh-agent.enable = true;
+  services.gnome.gnome-keyring.enable = true;
+
   environment.systemPackages = with pkgs; [
-    spotify
-    lazygit
-    drawio
-    # pidgin-with-plugins
-    trash-cli
-    ncdu
-    inputs.deploy-rs.packages.${system}.default
     inputs.agenix.packages.${system}.agenix
-    emojipick
-    vlc
-    # dotnet-sdk
-    sage
-    # qutebrowser
-    steam
-    #gimp
+    inputs.deploy-rs.packages.${system}.default
+    wireguard-tools
+    seahorse
     docker-compose
-    ranger
-    ungoogled-chromium
-    #godot
-    dunst
-    # xmrig
-    # conky
-    bitwarden-desktop
-    # torbrowser
-    mullvad-vpn
-    arandr
-    # minecraft
     bashmount
     gparted
-    pcmanfm
-    pavucontrol
-    tdesktop
-    python39Packages.pygments
-    xss-lock
-    xorg.xev
-    xclip
+    xev
+    wl-clipboard
     brightnessctl # Brightness from terminal
-    dmenu
-    st
-    #spotify
     libreoffice
-    tmate
-    bvi # hex editor with vim bindings
-    session-desktop
-    discord
     zip
     unzip
-    flameshot
-    joplin-desktop
-    firefox
-    zathura
+    trash-cli
+    ncdu
+    tmate
+    bvi # hex editor with vim bindings
   ];
 
-  # Some programs need SUID wrappers, can be configured further or are
-  # started in user sessions.
-  # programs.mtr.enable = true;
-  programs.gnupg.agent = {
-    enable = true;
-    enableSSHSupport = true;
-  };
-
-  programs.steam.enable = true;
-
-  programs.slock = {
-    enable = true;
-  };
-
-  programs.nm-applet = {
-    enable = true;
-  };
-
-  programs.xss-lock = {
-    enable = true;
-    #lockerCommand = "${pkgs.slock}/bin/slock";
-    lockerCommand = slock-command;
-  };
-
-  programs.dconf = {
-    enable = true;
-  };
-
-  services.redshift = {
-    enable = true;
-    temperature.night = 2900;
-  };
-
-  services.mullvad-vpn.enable = true;
-
-  #services.minecraft-server = {
-  #  enable = true;
-  #  package = local-pkgs.papermc-1_10_x;
-  #  eula = true;
-  #};
-
   # This value determines the NixOS release from which the default
-  # settings for stateful data, like file locations and database versions
-  # on your system were taken. It‘s perfectly fine and recommended to leave
-  # this value at the release version of the first install of this system.
-  # Before changing this value read the documentation for this option
-  # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
+  # settings for stateful data were taken. Leave it at the release of
+  # the first install of this system.
   system.stateVersion = "21.05"; # Did you read the comment?
-
 }
