@@ -1486,11 +1486,11 @@
         "unstable": "unstable"
       },
       "locked": {
-        "lastModified": 1789920472,
-        "narHash": "sha256-eWKV+mMX4GvbPCeFRYwj5KAkl2+4Oum9q8X5F22bSD0=",
+        "lastModified": 1797532350,
+        "narHash": "sha256-3oUzMbO1TKRXiKb0WCS6AKzilApjdmau45PBfNWcZO0=",
         "owner": "Alexnortung",
         "repo": "nollevim",
-        "rev": "bde2d622ea607613ad16361b874a9b0dbccba882",
+        "rev": "f5921a148d0e18de4509997e3748651629c9397c",
         "type": "github"
       },
       "original": {
