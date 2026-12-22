@@ -194,6 +194,8 @@ in
 
   services = {
     desktopManager.gnome.enable = true;
+    # Expose GTK3's GSettings schemas so the GTK3 file chooser used by Qt apps (e.g. kdenlive) doesn't abort
+    desktopManager.gnome.sessionPath = [ pkgs.gtk3 ];
     displayManager.gdm.enable = true;
   };
 

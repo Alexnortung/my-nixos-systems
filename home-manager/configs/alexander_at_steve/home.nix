@@ -49,6 +49,7 @@ in
     username = "alexander";
     homeDirectory = "/home/alexander";
     packages = with pkgs; [
+      unstable.kdePackages.kdenlive
       unstable.godot
       modrinth-app
       unstable.deploy-rs

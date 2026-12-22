@@ -11,7 +11,8 @@ let
     inherit system;
     config = {
       allowUnfree = true;
-    } // (import ../../../config/permitted-insecure-packages.nix {
+    }
+    // (import ../../../config/permitted-insecure-packages.nix {
       inherit lib;
       permittedInsecurePackages = [ "beekeeper-studio" ];
     });
